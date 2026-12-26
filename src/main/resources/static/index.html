@@ -38,6 +38,16 @@
     <p id="who" role="status"></p>
 </details>
 
+<h2>Predict the next over</h2>
+<p id="next">Loading…</p>
+<button onclick="predict('0-5')">0-5 runs</button>
+<button onclick="predict('6-10')">6-10 runs</button>
+<button onclick="predict('11+')">11+ runs</button>
+<p id="msg" role="status"></p>
+
+<h2>Leaderboard</h2>
+<ol id="board"></ol>
+
 <h2>Ball by ball</h2>
 <ul id="feed"><li id="empty">Waiting for the first ball.</li></ul>
 
@@ -111,6 +121,35 @@
         }
     }
 
+    let nextOver;
+
+    async function refresh() {
+        nextOver = await (await fetch('/api/matches/demo/predictions/next')).json();
+        $('next').textContent = `Innings ${nextOver.innings}, over ${nextOver.over}`;
+        const rows = await (await fetch('/api/matches/demo/leaderboard')).json();
+        $('board').replaceChildren(...rows.map(r => {
+            const li = document.createElement('li');
+            li.textContent = `${r.name}: ${r.points} points`;
+            return li;
+        }));
+    }
+
+    async function predict(bucket) {
+        const res = await fetch('/api/matches/demo/predictions', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${sessionStorage.getItem('token')}`
+            },
+            body: JSON.stringify({ ...nextOver, bucket })
+        });
+        $('msg').textContent = res.ok ? `Saved: ${bucket}`
+            : res.status === 401 ? 'Log in first.'
+                : 'Already predicted or over locked. Try the next one.';
+    }
+
+    setInterval(refresh, 3000);
+    refresh();
     connect();
 </script>
 </body>
