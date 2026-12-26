@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Krickbuzz Live</title>
+    <style>
+        :root { color-scheme: light dark; }
+        body { font-family: system-ui, sans-serif; max-width: 34rem; margin: 0 auto; padding: 1rem; }
+        header { background: #0d5c3f; color: #fff; padding: 1rem; }
+        h1 { font-size: 1rem; margin: 0; }
+        #score { font-size: 3rem; font-weight: 800; }
+        #over { display: flex; gap: .4rem; flex-wrap: wrap; min-height: 2rem; }
+        #over span { min-width: 2rem; line-height: 2rem; border-radius: 1rem; background: #fff; color: #000; text-align: center; }
+        #over span.w { background: #b3261e; color: #fff; }
+        #feed { list-style: none; padding: 0; }
+        #feed li { padding: .5rem 0; border-bottom: 1px solid #8886; }
+        input, button { font: inherit; padding: .6rem; width: 100%; box-sizing: border-box; margin-top: .4rem; }
+    </style>
+</head>
+<body>
+<header>
+    <h1>Chennai vs Mumbai</h1>
+    <div id="score" aria-live="polite">–</div>
+    <div id="info">Loading the match…</div>
+    <div id="over" aria-label="This over"></div>
+</header>
+
+<p id="status" role="status">Connecting…</p>
+
+<details>
+    <summary>Sign up or log in</summary>
+    <label>Name (sign up only) <input id="name"></label>
+    <label>Email <input id="email" type="email"></label>
+    <label>Password <input id="password" type="password"></label>
+    <button onclick="auth('signup')">Sign up</button>
+    <button onclick="auth('login')">Log in</button>
+    <p id="who" role="status"></p>
+</details>
+
+<h2>Ball by ball</h2>
+<ul id="feed"><li id="empty">Waiting for the first ball.</li></ul>
+
+<script>
+    const $ = id => document.getElementById(id);
+    let balls = [], lastSeq = 0;
+
+    function label(b) {
+        if (b.wicket) return 'W';
+        if (b.extraType === 'wide') return 'Wd';
+        if (b.extraType === 'noball') return 'Nb';
+        return String(b.runs);
+    }
+
+    function show(b) {
+        balls.push(b);
+        balls = balls.filter(x => x.cycle === b.cycle && x.innings === b.innings);
+        const runs = balls.reduce((n, x) => n + x.runs + x.extras, 0);
+        const wickets = balls.filter(x => x.wicket).length;
+        const legal = balls.filter(x => x.legal).length;
+        $('score').textContent = `${runs}/${wickets}`;
+        $('info').textContent = `${b.innings === 1 ? 'Chennai' : 'Mumbai'} batting. ` +
+            `Overs ${Math.floor(legal / 6)}.${legal % 6}. ` +
+            `Run rate ${legal ? (runs * 6 / legal).toFixed(2) : '0.00'}`;
+
+        $('over').replaceChildren(...balls.filter(x => x.over === b.over).map(x => {
+            const s = document.createElement('span');
+            s.textContent = label(x);
+            if (x.wicket) s.className = 'w';
+            return s;
+        }));
+
+        $('empty')?.remove();
+        const li = document.createElement('li');
+        li.textContent = `${b.over - 1}.${b.ball}  ${b.bowler} to ${b.batter}: ${label(b)}`;
+        $('feed').prepend(li);
+        while ($('feed').children.length > 30) $('feed').lastChild.remove();
+    }
+
+    function connect() {
+        const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
+        const ws = new WebSocket(`${scheme}://${location.host}/ws?matchId=demo&since=${lastSeq}`);
+        ws.onopen = () => $('status').textContent = 'Live';
+        ws.onmessage = e => {
+            const b = JSON.parse(e.data);
+            lastSeq = b.seq;
+            show(b);
+        };
+        ws.onclose = () => {
+            $('status').textContent = 'Connection lost. Reconnecting…';
+            setTimeout(connect, 2000);
+        };
+    }
+
+    async function auth(kind) {
+        $('who').textContent = 'Please wait…';
+        try {
+            const res = await fetch(`/api/auth/${kind}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name: $('name').value, email: $('email').value, password: $('password').value })
+            });
+            if (!res.ok) throw new Error(res.status === 409
+                ? 'That email already has an account. Log in instead.'
+                : 'Check your details and try again.');
+            const data = await res.json();
+            sessionStorage.setItem('token', data.token);
+            $('who').textContent = `Logged in as ${data.user.name} (${data.user.role})`;
+        } catch (err) {
+            $('who').textContent = err.message;
+        }
+    }
+
+    connect();
+</script>
+</body>
+</html>
