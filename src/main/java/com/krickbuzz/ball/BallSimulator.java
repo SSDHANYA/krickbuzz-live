@@ -29,7 +29,7 @@ public class BallSimulator {
     private int nonStriker = 2;
 
     @Scheduled(fixedRate = 2500)
-    public void bowl() {
+    public synchronized void bowl() {
         int over = legalBalls / 6 + 1;
         int ballNo = legalBalls % 6 + 1;
         String batting = innings == 1 ? "Chennai" : "Mumbai";
@@ -95,5 +95,14 @@ public class BallSimulator {
 
     public List<Ball> since(long after) {
         return balls.stream().filter(b -> b.seq() > after).toList();
+    }
+
+    // {cycle, innings, over} of the next over that has not started
+    public synchronized int[] nextOver() {
+        int over = legalBalls / 6 + 1;
+        int current = over;
+        boolean started = balls.stream().anyMatch(b ->
+                b.cycle() == cycle && b.innings() == innings && b.over() == current);
+        return new int[]{cycle, innings, started ? over + 1 : over};
     }
 }
