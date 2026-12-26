@@ -3,6 +3,7 @@ package com.krickbuzz.ball;
 import java.util.List;
 import java.util.Random;
 import java.util.concurrent.CopyOnWriteArrayList;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -13,6 +14,11 @@ public class BallSimulator {
 
     private final List<Ball> balls = new CopyOnWriteArrayList<>();
     private final Random random = new Random();
+    private final ApplicationEventPublisher events;
+
+    public BallSimulator(ApplicationEventPublisher events) {
+        this.events = events;
+    }
 
     private long seq = 0;            // never resets while the app runs
     private int cycle = 1;
@@ -55,6 +61,7 @@ public class BallSimulator {
 
         balls.add(new Ball("ball", ++seq, cycle, innings, over, ballNo,
                 batter, bowler, runs, extras, extraType, legal, wicket));
+        events.publishEvent(balls.get(balls.size() - 1));   // tell the WebSocket
 
         if (legal) legalBalls++;
         if (wicket) {
