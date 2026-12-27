@@ -47,6 +47,13 @@
 
 <h2>Leaderboard</h2>
 <ol id="board"></ol>
+
+
+<h2>Ask the match</h2>
+<label>Question <input id="q" maxlength="200"></label>
+<button onclick="askMatch()">Ask</button>
+<p id="answer" role="status"></p>
+
 <h2>Fan chat</h2>
 <ul id="chat" aria-live="polite"></ul>
 <label>Message <input id="text" maxlength="200"></label>
@@ -173,6 +180,18 @@
             : res.status === 422 ? 'Message blocked.'
                 : res.status === 429 ? 'Slow down.' : 'Could not send.';
         if (res.ok) $('text').value = '';
+    }
+
+    async function askMatch() {
+        $('answer').textContent = 'Thinking…';
+        const res = await fetch('/api/matches/demo/ask', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json',
+                Authorization: `Bearer ${sessionStorage.getItem('token')}` },
+            body: JSON.stringify({ question: $('q').value })
+        });
+        $('answer').textContent = res.ok ? (await res.json()).answer
+            : res.status === 401 ? 'Log in first.' : 'Could not answer.';
     }
     connect();
 </script>

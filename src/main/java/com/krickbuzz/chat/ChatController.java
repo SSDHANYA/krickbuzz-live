@@ -18,7 +18,7 @@ public class ChatController {
 
     public record Request(String text) {}
 
-    private static final List<String> BAD_WORDS = List.of("idiot", "stupid", "fuck", "bastard");
+    private static final List<String> BAD_WORDS = List.of("idiot", "stupid", "fuck", "bastard","trash","useless");
 
     private final ChatRepository messages;
     private final AuthController auth;
@@ -73,6 +73,8 @@ public class ChatController {
         if (BAD_WORDS.stream().anyMatch(lower::contains)) return true;
         String verdict = llm.ask("You moderate a cricket fan chat. Reply with only BLOCK if the "
                 + "message is abusive, hateful or harassing, otherwise only ALLOW.", text);
+
+        System.out.println("AI verdict: "+ verdict);
         return verdict != null && verdict.toUpperCase().contains("BLOCK");
     }
 }
