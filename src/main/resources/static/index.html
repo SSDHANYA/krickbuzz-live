@@ -27,6 +27,7 @@
 </header>
 
 <p id="status" role="status">Connecting…</p>
+<p id="commentary" aria-live="polite"></p>
 
 <details>
     <summary>Sign up or log in</summary>
@@ -103,16 +104,20 @@
         const ws = new WebSocket(`${scheme}://${location.host}/ws?matchId=demo&since=${lastSeq}`);
         ws.onopen = () => $('status').textContent = 'Live';
         ws.onmessage = e => {
-                const b = JSON.parse(e.data);
-                if (b.type === 'chat') {
-                    const li = document.createElement('li');
-                    li.textContent = `${b.name}: ${b.text}`;
-                    $('chat').append(li);
-                    return;
-                }
-                lastSeq = b.seq;
-                show(b);
-            };
+            const b = JSON.parse(e.data);
+            if (b.type === 'comment') {
+                $('commentary').textContent = b.text;
+                return;
+            }
+            if (b.type === 'chat') {
+                const li = document.createElement('li');
+                li.textContent = `${b.name}: ${b.text}`;
+                $('chat').append(li);
+                return;
+            }
+            lastSeq = b.seq;
+            show(b);
+        };
 
 
         ws.onclose = () => {

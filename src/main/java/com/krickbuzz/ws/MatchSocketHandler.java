@@ -75,4 +75,7 @@ public class MatchSocketHandler extends TextWebSocketHandler {
             }
         }
     }
+    public boolean hasFans() {
+        return !fans.isEmpty();
+    }
 }
