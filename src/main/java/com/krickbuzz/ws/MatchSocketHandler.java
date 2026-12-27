@@ -1,5 +1,5 @@
 package com.krickbuzz.ws;
-
+import com.krickbuzz.chat.ChatMessage;
 import com.krickbuzz.ball.Ball;
 import com.krickbuzz.ball.BallSimulator;
 import java.io.IOException;
@@ -64,5 +64,15 @@ public class MatchSocketHandler extends TextWebSocketHandler {
     @Override
     public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
         fans.remove(session);
+    }
+    @EventListener
+    public synchronized void onChat(ChatMessage message) {
+        for (WebSocketSession session : fans.keySet()) {
+            try {
+                session.sendMessage(new TextMessage(mapper.writeValueAsString(message)));
+            } catch (IOException | IllegalStateException e) {
+                fans.remove(session);
+            }
+        }
     }
 }

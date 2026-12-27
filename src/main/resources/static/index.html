@@ -47,7 +47,11 @@
 
 <h2>Leaderboard</h2>
 <ol id="board"></ol>
-
+<h2>Fan chat</h2>
+<ul id="chat" aria-live="polite"></ul>
+<label>Message <input id="text" maxlength="200"></label>
+<button onclick="sendChat()">Send</button>
+<p id="chatmsg" role="status"></p>
 <h2>Ball by ball</h2>
 <ul id="feed"><li id="empty">Waiting for the first ball.</li></ul>
 
@@ -92,10 +96,18 @@
         const ws = new WebSocket(`${scheme}://${location.host}/ws?matchId=demo&since=${lastSeq}`);
         ws.onopen = () => $('status').textContent = 'Live';
         ws.onmessage = e => {
-            const b = JSON.parse(e.data);
-            lastSeq = b.seq;
-            show(b);
-        };
+                const b = JSON.parse(e.data);
+                if (b.type === 'chat') {
+                    const li = document.createElement('li');
+                    li.textContent = `${b.name}: ${b.text}`;
+                    $('chat').append(li);
+                    return;
+                }
+                lastSeq = b.seq;
+                show(b);
+            };
+
+
         ws.onclose = () => {
             $('status').textContent = 'Connection lost. Reconnecting…';
             setTimeout(connect, 2000);
@@ -150,6 +162,18 @@
 
     setInterval(refresh, 3000);
     refresh();
+    async function sendChat() {
+        const res = await fetch('/api/matches/demo/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json',
+                Authorization: `Bearer ${sessionStorage.getItem('token')}` },
+            body: JSON.stringify({ text: $('text').value })
+        });
+        $('chatmsg').textContent = res.ok ? '' : res.status === 401 ? 'Log in first.'
+            : res.status === 422 ? 'Message blocked.'
+                : res.status === 429 ? 'Slow down.' : 'Could not send.';
+        if (res.ok) $('text').value = '';
+    }
     connect();
 </script>
 </body>
