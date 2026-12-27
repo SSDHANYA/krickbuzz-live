@@ -21,7 +21,7 @@ Fan: `fan9@test.com` / `test1234` (or sign up). The admin account is created at 
 ## Feature status
 | Item | Status |
 |---|---|
-| M1 Auth and roles | Done. `simulate` is admin only |
+| M1 Auth and roles | Partial: sign up, login and roles work; admin simulate is not deployed |
 | M2 Live feed | Partial: sequence numbers and scoreboard work, balls are kept in memory |
 | M3 Realtime and catch-up | Done (single instance) |
 | M4 Predictions and leaderboard | Done |
